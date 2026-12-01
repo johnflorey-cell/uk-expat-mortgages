@@ -51,7 +51,7 @@ a.back{color:var(--brand);font-size:14px}
   <div class="logo">UK Expat <span>Mortgages</span></div>
   <a class="back" href="/adviser/">&larr; New client page</a>
   <h1>Indicative rates</h1>
-  <p class="sub">Enter each product with its lender. The client PDF shows lenders only as Lender A, Lender B and so on. Both PDFs are saved in the client's 05 Lender and Offer folder.</p>
+  <p class="sub">Enter each mortgage option with its lender. The client PDF shows lenders only as Lender A, Lender B and so on. Both PDFs are saved in the client's 05 Lender and Offer folder.</p>
 
   <div id="main">
   <div class="card" id="formCard">
@@ -64,10 +64,10 @@ a.back{color:var(--brand);font-size:14px}
   </div>
 
   <div class="card">
-    <h2>Products</h2>
+    <h2>Mortgage options</h2>
     <div id="prods"></div>
-    <button class="btn ghost" id="add" style="margin-top:0">+ Add a product</button>
-    <p style="margin:10px 0 0"><small>Same lender, another product? Tap "Copy" on a product, then change the rate or fee.</small></p>
+    <button class="btn ghost" id="add" style="margin-top:0">+ Add an option</button>
+    <p style="margin:10px 0 0"><small>Same lender, another option? Tap "Copy" on an option, then change the rate or fee.</small></p>
   </div>
 
   <div class="card">
@@ -88,7 +88,7 @@ a.back{color:var(--brand);font-size:14px}
     <p style="margin:10px 0 0"><small>"Share" opens your phone's share menu, so you can pick WhatsApp or Mail and the PDF is attached. On a computer, download it and attach it to your email or WhatsApp Web.</small></p>
     <label style="margin-top:14px">Message to send with it (you can edit it)<textarea id="text" style="min-height:170px"></textarea></label>
     <button class="btn ghost" id="copyText" style="margin-top:0">Copy message</button>
-    <button class="btn ghost" id="done">Back to the products</button>
+    <button class="btn ghost" id="done">Back to the options</button>
   </div>
 </div>
 
@@ -108,7 +108,7 @@ a.back{color:var(--brand);font-size:14px}
     var codes=lenderCodes();
     $('prods').innerHTML=prods.map(function(p,i){
       var code=codes[key(p.lender)];
-      return '<div class="prod" data-i="'+i+'"><div class="top"><b>Product '+(i+1)+(code?' <small style="font-family:Inter;font-weight:500">(client sees Lender '+code+')</small>':'')+'</b><span>'+
+      return '<div class="prod" data-i="'+i+'"><div class="top"><b>Option '+(i+1)+(code?' <small style="font-family:Inter;font-weight:500">(client sees Lender '+code+')</small>':'')+'</b><span>'+
         '<button type="button" class="mini" data-copy="'+i+'">Copy</button>'+(prods.length>1?'<button type="button" class="mini del" data-del="'+i+'">Remove</button>':'')+'</span></div>'+
         '<div class="priv"><label>Lender name <small>(private: not shown to the client)</small><input type="text" data-f="lender" value="'+esc(p.lender)+'" placeholder="e.g. Skipton International"></label></div>'+
         '<div class="g3"><label>Rate (%)<input type="number" step="0.01" inputmode="decimal" data-f="rate" value="'+esc(p.rate)+'" placeholder="e.g. 5.49"></label>'+
@@ -117,7 +117,7 @@ a.back{color:var(--brand);font-size:14px}
         '<div class="g2"><label>Max LTV (%)<input type="number" step="1" inputmode="numeric" data-f="ltv" value="'+esc(p.ltv)+'" placeholder="e.g. 75"></label>'+
         '<label>Accepted<select data-f="who">'+opts(WHO,p.who)+'</select></label></div>'+
         '<div class="g2"><label>Minimum loan (£)<input type="text" inputmode="numeric" data-f="minloan" value="'+esc(p.minloan)+'" placeholder="e.g. 100,000"></label>'+
-        '<label>Product fee<input type="text" data-f="fee" value="'+esc(p.fee)+'" placeholder="e.g. £999 or 1%"></label></div>'+
+        '<label>Arrangement fee<input type="text" data-f="fee" value="'+esc(p.fee)+'" placeholder="e.g. £999 or 1%"></label></div>'+
         '<label style="margin-bottom:0">Notes <small>(shown to the client)</small><textarea data-f="notes" placeholder="e.g. Early repayment charges 5,4,3,2,1%. Free valuation.">'+esc(p.notes)+'</textarea></label></div>';
     }).join('');
   }
@@ -131,17 +131,17 @@ a.back{color:var(--brand);font-size:14px}
     var f=e.target.getAttribute('data-f');if(!f)return;
     var i=+e.target.closest('.prod').getAttribute('data-i');prods[i][f]=e.target.value;store();
     if(f==='lender'){var codes=lenderCodes();[].forEach.call($('prods').querySelectorAll('.prod'),function(el,j){
-      var c=codes[key(prods[j].lender)],b=el.querySelector('.top b');b.innerHTML='Product '+(j+1)+(c?' <small style="font-family:Inter;font-weight:500">(client sees Lender '+c+')</small>':'');});}
+      var c=codes[key(prods[j].lender)],b=el.querySelector('.top b');b.innerHTML='Option '+(j+1)+(c?' <small style="font-family:Inter;font-weight:500">(client sees Lender '+c+')</small>':'');});}
   });
   $('prods').addEventListener('change',function(e){var f=e.target.getAttribute('data-f');if(!f)return;var i=+e.target.closest('.prod').getAttribute('data-i');prods[i][f]=e.target.value;store();});
   $('prods').addEventListener('click',function(e){
     var c=e.target.getAttribute('data-copy'),d=e.target.getAttribute('data-del');
     if(c!==null){prods.splice(+c+1,0,blank(prods[+c]));draw();store();}
-    if(d!==null){if(!confirm('Remove product '+(+d+1)+'?'))return;prods.splice(+d,1);draw();store();}
+    if(d!==null){if(!confirm('Remove option '+(+d+1)+'?'))return;prods.splice(+d,1);draw();store();}
   });
   $('add').onclick=function(){prods.push(blank());draw();store();};
   ['first','last','intro'].forEach(function(id){$(id).addEventListener('input',store);});
-  $('clear').onclick=function(e){e.preventDefault();if(!confirm('Clear the client and all products on this device?'))return;
+  $('clear').onclick=function(e){e.preventDefault();if(!confirm('Clear the client and all options on this device?'))return;
     try{localStorage.removeItem(DKEY);}catch(x){}$('first').value='';$('last').value='';$('intro').value='';prods=[blank()];draw();};
 
   // Wording
@@ -155,8 +155,8 @@ a.back{color:var(--brand);font-size:14px}
   function used(){return prods.filter(function(p){return num(p.rate)!==null;});}
   function problem(needLender){
     if(!$('first').value.trim()||!$('last').value.trim())return 'Please enter the client first name and surname.';
-    var u=used();if(!u.length)return 'Please enter at least one product with a rate.';
-    if(needLender&&u.some(function(p){return !String(p.lender).trim();}))return 'Please enter the lender name for every product (it is not shown to the client).';
+    var u=used();if(!u.length)return 'Please enter at least one option with a rate.';
+    if(needLender&&u.some(function(p){return !String(p.lender).trim();}))return 'Please enter the lender name for every option (it is not shown to the client).';
     return '';
   }
 
@@ -176,7 +176,7 @@ a.back{color:var(--brand);font-size:14px}
         var code=codes[key(p.lender)];
         return {heading:'Option '+(i+1)+(code?': Lender '+code:'')+(adviser&&p.lender?' ('+p.lender.trim()+')':''),rows:[
           ['Interest rate',rateTxt(p),1],['Rate type',termTxt(p)],['Maximum loan to value',num(p.ltv)!==null?'Up to '+num(p.ltv)+'%':''],
-          ['Accepts',whoTxt(p)],['Minimum loan',minTxt(p)],['Product fee',feeTxt(p)]],note:String(p.notes||'').trim()};
+          ['Accepts',whoTxt(p)],['Minimum loan',minTxt(p)],['Arrangement fee',feeTxt(p)]],note:String(p.notes||'').trim()};
       }),
       contactTitle:'Next step: talk it through with your adviser',
       contactText:adviser?'Internal adviser copy.':'Lender names are confirmed when your adviser makes a recommendation.',
