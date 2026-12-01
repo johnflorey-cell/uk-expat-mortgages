@@ -97,8 +97,8 @@ a.back{color:var(--brand);font-size:14px}
 (function(){
   var $=function(id){return document.getElementById(id)};
   var PWKEY='uem-adviser-pw',DKEY='uem-rates-draft-v1';
-  var TYPES=['Fixed','Variable','Tracker','Discount','Other'],WHO=['Personal name only','Limited company (SPV) only','Personal name or limited company (SPV)'];
-  var OLDWHO={'Individual':WHO[0],'SPV (limited company)':WHO[1],'Both':WHO[2]};
+  var TYPES=['Fixed','Variable','Tracker','Discount','Other'],WHO=['Individual','SPV','SPV & Individual'];
+  var OLDWHO={'SPV (limited company)':'SPV','Both':'SPV & Individual','Personal name only':'Individual','Limited company (SPV) only':'SPV','Personal name or limited company (SPV)':'SPV & Individual'};
   try{var pw=localStorage.getItem(PWKEY);if(pw){$('pw').value=pw;$('remember').checked=true;}}catch(e){}
 
   var prods=[];
@@ -116,7 +116,7 @@ a.back{color:var(--brand);font-size:14px}
         '<label>Years<input type="number" step="1" inputmode="numeric" data-f="years" value="'+esc(p.years)+'" placeholder="e.g. 5"></label>'+
         '<label>Type<select data-f="type">'+opts(TYPES,p.type)+'</select></label></div>'+
         '<div class="g2"><label>Max LTV (%)<input type="number" step="1" inputmode="numeric" data-f="ltv" value="'+esc(p.ltv)+'" placeholder="e.g. 75"></label>'+
-        '<label>Buying in<select data-f="who">'+opts(WHO,OLDWHO[p.who]||p.who)+'</select></label></div>'+
+        '<label>Available for<select data-f="who">'+opts(WHO,OLDWHO[p.who]||p.who)+'</select></label></div>'+
         '<div class="g2"><label>Minimum loan (£)<input type="text" inputmode="numeric" data-f="minloan" value="'+esc(p.minloan)+'" placeholder="e.g. 100,000"></label>'+
         '<label>Lender\'s fee<input type="text" data-f="fee" value="'+esc(p.fee)+'" placeholder="e.g. £999 or 1%"></label></div>'+
         '<label style="margin-bottom:0">Notes <small>(shown to the client)</small><textarea data-f="notes" placeholder="e.g. Early repayment charges 5,4,3,2,1%. Free valuation.">'+esc(p.notes)+'</textarea></label></div>';
@@ -151,7 +151,7 @@ a.back{color:var(--brand);font-size:14px}
   function termTxt(p){var y=num(p.years);return y?y+' year'+(y===1?'':'s')+' '+p.type.toLowerCase()+(p.type==='Other'?' rate':''):p.type+(p.type==='Other'?' rate':'');}
   function feeTxt(p){var f=String(p.fee||'').trim();if(!f)return '';if(/^[0-9][0-9,]*(\.[0-9]+)?$/.test(f)){var n=num(f);return n===0?'No fee':'£'+n.toLocaleString('en-GB');}return f;}
   function minTxt(p){var n=num(p.minloan);return n?'£'+n.toLocaleString('en-GB'):'';}
-  function whoTxt(p){var w=OLDWHO[p.who]||p.who;return w===WHO[2]?'Your own name or a limited company (SPV)':w===WHO[1]?'A limited company (SPV) only':'Your own name only';}
+  function whoTxt(p){return OLDWHO[p.who]||p.who||WHO[0];}
   function clientName(){var f=$('first').value.trim(),l=$('last').value.trim();return [f,l].filter(Boolean).join(' ');}
   function used(){return prods.filter(function(p){return num(p.rate)!==null;});}
   function problem(needLender){
@@ -177,7 +177,7 @@ a.back{color:var(--brand);font-size:14px}
         var code=codes[key(p.lender)];
         return {heading:'Option '+(i+1)+(code?': Lender '+code:'')+(adviser&&p.lender?' ('+p.lender.trim()+')':''),rows:[
           ['Interest rate',rateTxt(p),1],['Rate type',termTxt(p)],['Maximum loan to value',num(p.ltv)!==null?'Up to '+num(p.ltv)+'%':''],
-          ['Buying in',whoTxt(p)],['Minimum loan',minTxt(p)],['Lender\'s fee',feeTxt(p)]],note:String(p.notes||'').trim()};
+          ['Available for',whoTxt(p)],['Minimum loan',minTxt(p)],['Lender\'s fee',feeTxt(p)]],note:String(p.notes||'').trim()};
       }),
       contactTitle:'Next step: talk it through with your adviser',
       contactText:adviser?'Internal adviser copy.':'Lender names are confirmed when your adviser makes a recommendation.',
