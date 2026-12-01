@@ -117,6 +117,7 @@ section h2{font-size:clamp(26px,3.2vw,36px);margin-bottom:14px}
 .pct{position:relative}
 .pct::after{content:"%";position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--ink-soft)}
 .pct input{padding-right:30px}
+.seg-sm label{padding:6px 8px;font-size:14px}
 input,select,textarea{font:inherit;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:6px;background:#fff;width:100%;color:var(--ink)}
 input:focus,select:focus,textarea:focus{outline:2px solid rgba(14,59,83,.25);border-color:var(--brand)}
 .check{display:flex;gap:10px;align-items:flex-start;font-size:15px;font-weight:500;cursor:pointer}
@@ -332,7 +333,7 @@ footer strong{color:#fff}
         <div class="feeline"><div class="lbl">VAT on legal fee (20%)<small><label class="check" style="font-size:13px;margin-top:4px"><input type="checkbox" id="vat" checked> Add VAT</label></small></div><div style="text-align:right;font-weight:600" id="vatOut">£250</div></div>
         <div class="feeline"><div class="lbl">Searches, Land Registry and other costs<small>Searches from £300, plus the Land Registry fee, ID checks and bank transfer fees.</small></div><div class="money"><input id="disb" inputmode="numeric" value="300" aria-label="Searches and disbursements"></div></div>
         <div class="feeline" id="valLine"><div class="lbl">Valuation fee<small>Paid to the lender for its valuation. From £350, rising with the price. Some lenders include it free.</small></div><div class="money"><input id="valfee" inputmode="numeric" value="350" aria-label="Valuation fee"></div></div>
-        <div class="feeline" id="lenderLine"><div class="lbl">Lender arrangement fee<small>Usually £999 to £4,999, or a percentage of the loan. It can often be added to the mortgage instead.</small></div><div class="money"><input id="lenderfee" inputmode="numeric" value="1,999" aria-label="Lender arrangement fee"></div></div>
+        <div class="feeline" id="lenderLine"><div class="lbl">Lender arrangement fee<small>Usually £999 to £4,999, or a percentage of the loan (often 1% to 3%). Choose £ or %. It can often be added to the mortgage instead. <span id="lenderAmt"></span></small></div><div><div class="seg seg-sm" role="radiogroup" aria-label="Lender fee type"><input type="radio" name="lft" id="lft-gbp" value="gbp" checked><label for="lft-gbp">£</label><input type="radio" name="lft" id="lft-pct" value="pct"><label for="lft-pct">%</label></div><div class="money" id="lenderWrap" style="margin-top:6px"><input id="lenderfee" inputmode="decimal" value="1,999" aria-label="Lender arrangement fee"></div></div></div>
         <div class="feeline" id="brokerLine"><div class="lbl">Mortgage broker fee<small>Up to 1% of the mortgage amount, agreed with you before we apply. <span id="brokerAmt"></span></small></div><div class="pct"><input id="brokerPct" inputmode="decimal" value="1.00" aria-label="Broker fee percentage"></div></div>
       </div>
 
@@ -610,7 +611,18 @@ function sdltCalc(price,o){
     return r===0?P/n:P*r/(1-Math.pow(1+r,-n));
   }
 
-  ['price','loan','legal','disb','valfee','lenderfee'].forEach(function(id){$(id).addEventListener('blur',function(){fmt($(id));});});
+  ['price','loan','legal','disb','valfee'].forEach(function(id){$(id).addEventListener('blur',function(){fmt($(id));});});
+  // Lender fee: a set £ amount or a % of the mortgage. Each keeps its own value.
+  S.lenderVal={gbp:'1,999',pct:'1.00'};S.lenderType='gbp';
+  function lenderSwitch(){
+    var t=radio('lft');if(t===S.lenderType)return;
+    S.lenderVal[S.lenderType]=$('lenderfee').value;S.lenderType=t;
+    $('lenderfee').value=S.lenderVal[t];
+    $('lenderWrap').className=t==='pct'?'pct':'money';
+    $('lenderfee').setAttribute('aria-label',t==='pct'?'Lender arrangement fee percentage of the mortgage':'Lender arrangement fee');
+  }
+  $('lft-gbp').addEventListener('change',lenderSwitch);$('lft-pct').addEventListener('change',lenderSwitch);
+  $('lenderfee').addEventListener('blur',function(){if(radio('lft')==='gbp')fmt($('lenderfee'));});
   $('loan').addEventListener('input',function(){S.loanTouched=true;});
   $('valfee').addEventListener('input',function(){S.valTouched=true;});
 
@@ -684,7 +696,9 @@ function sdltCalc(price,o){
     // Costs
     var deposit=Math.max(price-loan,0);
     var legal=num($('legal')),vat=$('vat').checked?legal*0.2:0,disb=num($('disb'));
-    var val=hasLoan?num($('valfee')):0,lender=hasLoan?num($('lenderfee')):0;
+    var lenderIsPct=radio('lft')==='pct',lenderPct=lenderIsPct?num($('lenderfee')):0;
+    var val=hasLoan?num($('valfee')):0,lender=hasLoan?(lenderIsPct?Math.round(loan*lenderPct/100):num($('lenderfee'))):0;
+    $('lenderAmt').textContent=hasLoan&&lenderIsPct?'On '+gbp(loan)+' that is '+gbp(lender)+'.':'';
     var broker=hasLoan?Math.round(loan*num($('brokerPct'))/100):0;
     $('vatOut').textContent=gbp(vat);
     $('brokerAmt').textContent=hasLoan?'On '+gbp(loan)+' that is '+gbp(broker)+'.':'';
@@ -727,11 +741,11 @@ function sdltCalc(price,o){
       'Stamp duty: '+gbp(r.total)+' ('+rule.toLowerCase()+')\n'+
       'Mortgage: '+gbp(loan)+', deposit '+gbp(deposit)+'\n'+
       'Legal fee: '+gbp(legal+vat)+(vat?' incl. VAT':'')+', searches and other: '+gbp(disb)+'\n'+
-      (hasLoan?'Valuation: '+gbp(val)+', lender fee: '+gbp(lender)+', broker fee: '+gbp(broker)+'\n':'')+
+      (hasLoan?'Valuation: '+gbp(val)+', lender fee: '+gbp(lender)+(lenderIsPct?' ('+lenderPct+'% of the mortgage)':'')+', broker fee: '+gbp(broker)+'\n':'')+
       'Estimated budget to plan for: '+gbp(total)+(on?' (about '+money(c,xr,total)+')':'')+', for a property worth '+gbp(price);
     $('summary').textContent=s;
     $('calcFigures').value=s;
-    S.last={price:price,company:company,nonRes:nonRes,who:who,sdlt:r.total,rule:rule,loan:loan,deposit:deposit,legal:legal,vat:vat,disb:disb,val:val,lender:lender,broker:broker,brokerPct:num($('brokerPct')),total:total,hasLoan:hasLoan,c:c,xr:xr,on:on};
+    S.last={price:price,company:company,nonRes:nonRes,who:who,sdlt:r.total,rule:rule,loan:loan,deposit:deposit,legal:legal,vat:vat,disb:disb,val:val,lender:lender,lenderIsPct:lenderIsPct,lenderPct:lenderPct,broker:broker,brokerPct:num($('brokerPct')),total:total,hasLoan:hasLoan,c:c,xr:xr,on:on};
     $('pdfText').textContent=S.mort
       ?'Keep a PDF of your mortgage, monthly repayment and buying budget, with your adviser\'s contact details, for your records.'
       :'Keep a PDF of your stamp duty and buying budget, with your adviser\'s contact details, for your records. Use the mortgage calculator first to include your monthly repayment.';
@@ -775,7 +789,7 @@ function sdltCalc(price,o){
       ['Solicitor (conveyancing) fee'+(L.vat?', including VAT':''),gbp(L.legal+L.vat)],
       ['Searches, Land Registry and other costs',gbp(L.disb)],
       L.hasLoan?['Valuation fee',gbp(L.val)]:null,
-      L.hasLoan?['Lender arrangement fee',gbp(L.lender)]:null,
+      L.hasLoan?['Lender arrangement fee'+(L.lenderIsPct?' ('+L.lenderPct+'% of the mortgage)':''),gbp(L.lender)]:null,
       L.hasLoan?['Mortgage broker fee ('+L.brokerPct+'% of the mortgage)',gbp(L.broker)]:null,
       ['Estimated budget to plan for',gbp(L.total),1],
       L.on?['Budget in '+L.c,money(L.c,L.xr,L.total)]:null
