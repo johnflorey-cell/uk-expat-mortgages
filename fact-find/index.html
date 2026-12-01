@@ -66,6 +66,24 @@ input.err,select.err,textarea.err{border-color:var(--bad);background:#fdf4f4}
 .box p,.box li{font-size:14px;color:var(--ink-soft)}
 .box ul{margin:8px 0 0 18px}
 .saved{font-size:13px;color:var(--ink-soft)}
+.dl{margin-top:22px}
+.dl h3{font-size:20px;margin-bottom:4px}
+.dl .prog{font-size:14px;font-weight:600;color:var(--brand);margin:6px 0 4px}
+.dl .bar{height:6px;background:var(--tint);border-radius:4px;overflow:hidden;margin-bottom:6px}
+.dl .bar i{display:block;height:100%;width:0;background:var(--good);transition:width .3s}
+.dgrp{font-family:Fraunces,Georgia,serif;font-size:16px;color:var(--brand);margin:18px 0 6px;font-weight:600}
+.ditem{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px;background:#fff}
+.ditem.ok{border-color:#b9dcc6;background:#f4faf6}
+.ditem .check{margin-top:0}
+.ditem .check b{display:block;font-weight:600;font-size:15px}
+.ditem .check small{display:block;color:var(--ink-soft);font-size:13px;line-height:1.45}
+.ditem .opt{font-weight:400;color:var(--ink-soft);font-size:13px}
+.drow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 0 28px}
+.dfiles{font-size:13px;color:var(--good)}
+.dfiles a{color:var(--bad);margin-left:6px;font-size:12px}
+.dsent{font-size:12px;font-weight:600;color:var(--good);background:#e6f2ea;border-radius:20px;padding:2px 10px}
+.addf{display:inline-block;font-size:14px;font-weight:600;color:var(--brand);border:1.5px solid var(--brand);border-radius:6px;padding:6px 12px;cursor:pointer;background:#fff}
+.addf input{display:none}
 footer{background:#0a2533;color:#9fb3c0;font-size:12px;line-height:1.5;padding:26px 0}
 footer p{margin-bottom:6px}footer strong{color:#fff}
 @media (max-width:640px){.grid,.grid3{grid-template-columns:1fr}.panel{padding:20px 16px}.steps button{min-width:70px;font-size:12px}}
@@ -167,12 +185,18 @@ footer p{margin-bottom:6px}footer strong{color:#fff}
       <h2>Check and finish</h2>
       <p class="sub" id="finSub">Please check your answers, confirm the declarations, then download your fact-find.</p>
       <div id="review"></div>
+      <div class="dl" style="margin-bottom:22px" id="docBox">
+        <h3>Your document checklist</h3>
+        <p class="hint" id="dlHint">Tick each document once you have it ready. Clear photos taken on your phone are fine. If there are two applicants, include documents for both.</p>
+        <p class="prog" id="dlProg"></p>
+        <div class="bar"><i id="dlBar"></i></div>
+        <div id="docList"></div>
+        <p class="hint" style="margin-top:10px">Missing something? Send what you have now. Open the same link again later to add the rest.</p>
+      </div>
       <label class="check"><input type="checkbox" name="decl_true" id="declTrue"> I confirm the information I have given is true and complete to the best of my knowledge, and I can provide documents to support it.</label>
       <label class="check"><input type="checkbox" name="decl_data" id="declData"> I agree to UK Expat Mortgages and Opes Financial Partners holding and using this information to give me mortgage advice and to share it with lenders, solicitors and other parties for my application. If there is a second applicant, I have their permission to provide their details.</label>
       <div class="finish hidden" id="autoBox">
-        <label class="f full" style="margin-bottom:6px">Add your documents now (optional)<input type="file" id="docs" multiple accept="image/*,.pdf,.doc,.docx,.heic,.heif"></label>
-        <p class="hint" style="margin:0 0 12px">Photos taken on your phone are fine. You can pick several at once, or send them later.</p>
-        <ul id="picked" class="hint" style="margin:0 0 14px;padding-left:18px"></ul>
+        <p class="hint" style="margin:0 0 4px" id="sendSum">Add your documents in the checklist below, or send them later using the same link.</p>
         <button type="button" class="btn gold" id="sendBtn">Submit to my adviser</button>
         <p class="hint" id="sendMsg" style="margin-top:10px"></p>
         <p class="hint" style="margin-top:6px"><a href="#" id="copyLink">Download a copy for my records</a></p>
@@ -185,11 +209,6 @@ footer p{margin-bottom:6px}footer strong{color:#fff}
         <button type="button" class="btn" id="pdfBtn">1. Download my fact-find (PDF)</button>
         <a class="btn gold hidden" id="upBtn" target="_blank" rel="noopener">2. Upload it with your documents</a>
         <p class="hint hidden" id="noUp">Please email your fact-find PDF and documents to your adviser at <a href="mailto:john.florey@opesfp.com">john.florey@opesfp.com</a>.</p>
-      </div>
-      <div class="box" style="margin-top:18px">
-        <h3>Documents to upload</h3>
-        <p>Clear photos or scans are fine. You can upload them now or later using the same link.</p>
-        <ul id="docList"></ul>
       </div>
     </div>
 
@@ -353,13 +372,85 @@ document.getElementById('yr').textContent=new Date().getFullYear();
       var rows=s.rows.filter(function(r){return r&&r[1];});
       return '<div class="review"><h4>'+esc(s.heading)+'</h4>'+rows.map(function(r){return '<div class="r"><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>';}).join('')+'</div>';
     }).join('');
-    var g=V('goal'),re=/remortgage/i.test(g),btl=/buy-to-let/i.test(g),co=V('owner')==='Limited company (SPV)';
-    var docs=['Passport (photo page) for each applicant','Visa or residence permit for the country you live in','Proof of address dated in the last 3 months, such as a utility bill or bank statement',
-      'Last 3 months payslips, or for self-employed the last 2 years accounts or tax returns','Last 3 to 6 months bank statements showing your salary','Employment contract or a letter from your employer confirming salary and allowances',
-      re?'Latest mortgage statement for the property':'Proof of deposit, such as savings statements, and a gift letter if the deposit is a gift',
-      btl?'Letting agent rental valuation, if you have one':null,co?'Company documents: certificate of incorporation and shareholder details':null,'Property details or the agreed sale, if you have found a property'];
-    $('docList').innerHTML=docs.filter(Boolean).map(function(d){return '<li>'+esc(d)+'</li>';}).join('');
+    buildDocs();
   }
+
+
+  // Document checklist: ticks are saved on this device; files go to the right Dropbox folder
+  var DKEY='uem-docs-v1',ticks={},picked={},AUTO=false;
+  try{ticks=JSON.parse(localStorage.getItem(DKEY)||'{}')||{};}catch(e){ticks={};}
+  function saveTicks(){try{localStorage.setItem(DKEY,JSON.stringify(ticks));}catch(e){}}
+  var GROUPS=[['id','Identity and address'],['inc','Income and bank'],['dep','Deposit and commitments'],['prop','The property'],['other','Anything else']];
+  function docItems(){
+    var joint=$('joint').checked,ps=joint?['a_','b_']:['a_'];
+    function any(f){return ps.some(function(p){return f(V(p+'emp'),p);});}
+    var emp=any(function(e){return e==='Employed'||e==='Contractor';}),self=any(function(e){return e==='Self-employed or company owner';}),
+        ret=any(function(e){return e==='Retired';}),nonUK=ps.some(function(p){return V(p+'uk')==='Neither';});
+    var g=V('goal'),re=/remortgage/i.test(g),btl=/buy-to-let/i.test(g),co=V('owner')==='Limited company (SPV)',src=V('deposit_src'),
+        others=V('others'),own=others&&others!=='None';
+    var L=[
+      {id:'passport',c:'id',t:'Passport, photo page',d:'For every applicant, plus any second nationality passport.'},
+      {id:'visa',c:'id',t:'Residence visa or permit',d:'For the country you live in now.'},
+      {id:'natid',c:'id',t:'National ID card, front and back',d:'For example Emirates ID, CPR or Qatar ID.'},
+      {id:'poa',c:'id',t:'Proof of address',d:'Dated in the last 3 months: a utility bill, bank statement or tenancy agreement.'},
+      nonUK?{id:'ukvisa',c:'id',t:'UK visa, BRP or eVisa share code',d:'Only if you have lived in the UK before.',o:1}:null,
+      emp?{id:'payslips',c:'inc',t:'Last 3 months payslips',d:''}:null,
+      emp?{id:'contract',c:'inc',t:'Employment contract or salary certificate',d:'Showing your job title, start date, salary and any allowances.'}:null,
+      self?{id:'accounts',c:'inc',t:'Last 2 years company accounts',d:'Prepared or audited by an accountant.'}:null,
+      self?{id:'licence',c:'inc',t:'Trade licence or company registration',d:'With proof of your shareholding, for example the memorandum of association.'}:null,
+      self?{id:'bizbank',c:'inc',t:'Last 6 months business bank statements',d:''}:null,
+      ret?{id:'pension',c:'inc',t:'Pension statements',d:'Showing the pension income you receive.'}:null,
+      {id:'bank',c:'inc',t:(self&&!emp?'Last 6 months':'Last 3 months')+' personal bank statements',d:self&&!emp?'Showing what you draw from your business.':'Showing your salary going in.'},
+      {id:'tax',c:'inc',t:'Latest tax return or tax certificate',d:'Only if your country issues one.',o:1},
+      re?null:{id:'deposit',c:'dep',t:'Bank statements showing your deposit',d:'Covering the last 3 to 6 months.'},
+      re?null:{id:'depnote',c:'dep',t:'Short note on how you built up your deposit',d:'For example savings from salary, a bonus, a property sale or a gift.'},
+      !re&&src==='Gift from family'?{id:'gift',c:'dep',t:'Gifted deposit letter',d:'Signed by the person giving it, with their passport and proof of their funds.'}:null,
+      !re&&src==='Sale of a property'?{id:'sale',c:'dep',t:'Property sale completion statement',d:''}:null,
+      {id:'credit',c:'dep',t:'Latest statement for each loan, car finance and credit card',d:'Showing the monthly payment and balance.',o:1},
+      re?{id:'mortstmt',c:'prop',t:'Latest mortgage statement',d:'Showing the lender, balance and monthly payment.'}:null,
+      re?null:{id:'mos',c:'prop',t:'Memorandum of sale or property details',d:'Once you have had an offer accepted.',o:1},
+      btl?{id:'rent',c:'prop',t:'Letting agent rental estimate',d:'An email or letter showing the expected monthly rent.',o:1}:null,
+      btl&&re?{id:'tenancy',c:'prop',t:'Current tenancy agreement',d:''}:null,
+      own?{id:'portfolio',c:'prop',t:'List of the other properties you own',d:'Address, value, mortgage balance, monthly payment and rent for each.'}:null,
+      co?{id:'company',c:'prop',t:'Company documents',d:'Certificate of incorporation, plus passport and proof of address for every director and shareholder.'}:null,
+      {id:'other',c:'other',t:'Any other documents',d:'Anything else you think will help.',o:1}
+    ];
+    return L.filter(Boolean);
+  }
+  function fileCount(){var n=0;for(var k in picked)n+=picked[k].length;return n;}
+  function buildDocs(){
+    var items=docItems(),html='';
+    GROUPS.forEach(function(gr){
+      var its=items.filter(function(i){return i.c===gr[0];});if(!its.length)return;
+      html+='<div class="dgrp">'+esc(gr[1])+'</div>';
+      its.forEach(function(i){
+        var st=ticks[i.id],f=picked[i.id]||[];
+        html+='<div class="ditem'+(st?' ok':'')+'"><label class="check"><input type="checkbox" data-doc="'+i.id+'"'+(st?' checked':'')+'><span><b>'+esc(i.t)+(i.o?' <span class="opt">(if it applies)</span>':'')+'</b>'+(i.d?'<small>'+esc(i.d)+'</small>':'')+'</span></label>'+
+          '<div class="drow"><span class="dfiles">'+(st==='sent'&&!f.length?'<span class="dsent">Sent</span>':'')+
+          f.map(function(x,j){return esc(x.name)+'<a href="#" data-rm="'+i.id+'" data-j="'+j+'">remove</a>';}).join('<br>')+'</span>'+
+          (AUTO?'<label class="addf">'+(f.length?'Add another':'Add photo or file')+'<input type="file" multiple data-add="'+i.id+'" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.heic,.heif"></label>':'')+'</div></div>';
+      });
+    });
+    $('docList').innerHTML=html;
+    var tot=items.filter(function(i){return !i.o;}).length,done=items.filter(function(i){return !i.o&&ticks[i.id];}).length;
+    $('dlProg').textContent=done+' of '+tot+' documents ticked';
+    $('dlBar').style.width=(tot?Math.round(done/tot*100):0)+'%';
+    var n=fileCount();
+    $('sendSum').textContent=n?n+' document'+(n>1?'s':'')+' ready to send with your fact-find.':'Add your documents in the checklist below, or send them later using the same link.';
+  }
+  $('docList').addEventListener('change',function(e){
+    var t=e.target,id;
+    if((id=t.getAttribute('data-doc'))){if(t.checked)ticks[id]=ticks[id]||'ready';else delete ticks[id];saveTicks();buildDocs();return;}
+    if((id=t.getAttribute('data-add'))&&t.files&&t.files.length){
+      picked[id]=(picked[id]||[]).concat([].slice.call(t.files));
+      if(ticks[id]!=='sent')ticks[id]='ready';saveTicks();buildDocs();
+    }
+  });
+  $('docList').addEventListener('click',function(e){
+    var id=e.target.getAttribute('data-rm');if(!id)return;e.preventDefault();
+    picked[id].splice(+e.target.getAttribute('data-j'),1);buildDocs();
+  });
+  function shortName(n){var m=/(\.[A-Za-z0-9]{1,5})$/.exec(n),ext=m?m[1]:'',b=ext?n.slice(0,-ext.length):n;return b.slice(0,40)+ext;}
 
   // PDF
   window.buildSummary=function(){
@@ -398,30 +489,31 @@ document.getElementById('yr').textContent=new Date().getFullYear();
   if(CL&&SG&&window.fetch&&window.FormData){
     fetch('/api/submit',{cache:'no-store'}).then(function(r){return r.ok?r.json():{};}).then(function(j){
       if(!j.ready)return;
-      $('manualBox').classList.add('hidden');$('autoBox').classList.remove('hidden');
-      $('finSub').textContent='Please check your answers, confirm the declarations, then submit. Your fact-find goes straight to your adviser.';
+      $('manualBox').classList.add('hidden');$('autoBox').classList.remove('hidden');AUTO=true;buildDocs();
+      $('dlHint').textContent='Tick each document once you have it ready, and tap "Add photo or file" to attach it. Clear photos taken on your phone are fine. If there are two applicants, include documents for both.';
+      $('finSub').textContent='Please check your answers, add your documents, confirm the declarations, then submit. Your fact-find and documents go straight to your adviser.';
     }).catch(function(){});
   }
   function kb(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';}
-  $('docs').onchange=function(){
-    $('picked').innerHTML=Array.prototype.map.call(this.files,function(f){return '<li>'+esc(f.name)+' ('+kb(f.size)+')</li>';}).join('');
-  };
   $('copyLink').onclick=function(e){e.preventDefault();if(readyToSend('downloading'))downloadSummaryPDF(null);};
   $('sendBtn').onclick=function(){
     if(!readyToSend('submitting'))return;
-    var btn=$('sendBtn'),files=$('docs').files,big=0;
-    for(var i=0;i<files.length;i++){big+=files[i].size;if(files[i].size>25*1048576){$('sendMsg').textContent=files[i].name+' is too large (over 25 MB). Please remove it and send it later.';return;}}
+    var btn=$('sendBtn'),files=[],big=0,cats={},labels={};
+    docItems().forEach(function(i){cats[i.id]=i.c;labels[i.id]=i.t;});
+    for(var k in picked)(picked[k]||[]).forEach(function(f){files.push({f:f,id:k,c:cats[k]||'other',t:(labels[k]||'Document').split(',')[0]});});
+    for(var i=0;i<files.length;i++){big+=files[i].f.size;if(files[i].f.size>25*1048576){$('sendMsg').textContent=files[i].f.name+' is too large (over 25 MB). Please remove it and send it later.';return;}}
     if(files.length>20){$('sendMsg').textContent='Please choose up to 20 documents at a time.';return;}
     if(big>75*1048576){$('sendMsg').textContent='These documents are too large to send together. Please choose fewer and send the rest later.';return;}
     btn.disabled=true;btn.textContent='Sending, please keep this page open...';$('sendMsg').textContent='';
     makeSummaryPDF().then(function(p){
       var fd=new FormData(),who=[V('a_first'),V('a_last')].filter(Boolean).join(' ');
       fd.append('c',CL);fd.append('s',SG);fd.append('who',who);fd.append('factfind',p.blob,p.filename);
-      for(var i=0;i<files.length;i++)fd.append('docs',files[i],files[i].name);
+      for(var i=0;i<files.length;i++){fd.append('docs',files[i].f,files[i].t+' - '+shortName(files[i].f.name));fd.append('cat',files[i].c);}
       return fetch('/api/submit',{method:'POST',body:fd}).then(function(r){return r.json().catch(function(){return {ok:false};});});
     }).then(function(j){
       if(!j||!j.ok)throw new Error(j&&j.error||'failed');
-      $('autoBox').classList.add('hidden');$('doneBox').classList.remove('hidden');
+      files.forEach(function(x){ticks[x.id]='sent';});saveTicks();picked={};
+      $('autoBox').classList.add('hidden');$('doneBox').classList.remove('hidden');AUTO=false;buildDocs();
       $('doneTxt').innerHTML='Your adviser, John Florey, will be in touch.'+(files.length?' Your '+files.length+' document'+(files.length>1?'s were':' was')+' sent too.':'')+
         (UP?' If you have more documents later, you can <a href="https://www.dropbox.com/request/'+UP+'" target="_blank" rel="noopener">upload them here</a>.':' To send more documents later, open the same link again, go to the last page and submit them.');
       $('finSub').textContent='All done. Thank you.';

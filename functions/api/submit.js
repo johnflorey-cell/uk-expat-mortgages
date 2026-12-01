@@ -3,6 +3,14 @@
 import { cfg, json, cleanName, accessToken, folderExists, upload, verify } from '../_lib/dbx.js';
 
 const MAX_FILE = 25 * 1024 * 1024, MAX_TOTAL = 80 * 1024 * 1024, MAX_FILES = 20;
+// Checklist category sent with each document -> client subfolder. Anything else stays in 00 Client Uploads.
+const CAT_FOLDER = { id: '02 ID and Visa', inc: '03 Income and Bank', dep: '03 Income and Bank', prop: '04 Property' };
+// Clean a file name but keep its extension if it has to be shortened
+function safeName(n) {
+  const full = String(n || '').slice(0, 400).replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim() || 'document';
+  const m = /(\.[A-Za-z0-9]{1,5})$/.exec(full), ext = m ? m[1] : '';
+  return full.length <= 120 ? full : full.slice(0, 120 - ext.length) + ext;
+}
 const OK_EXT = /\.(pdf|jpe?g|png|heic|heif|webp|gif|tiff?|docx?|xlsx?|txt)$/i;
 
 export async function onRequestGet({ env }) {
@@ -40,7 +48,9 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const who = cleanName(form.get('who')) || 'Client';
 
   const ff = form.get('factfind');
-  const docs = form.getAll('docs').filter(f => f && typeof f === 'object' && f.size > 0);
+  const rawDocs = form.getAll('docs'), rawCats = form.getAll('cat');
+  const docs = [], cats = [];
+  rawDocs.forEach((f, i) => { if (f && typeof f === 'object' && f.size > 0) { docs.push(f); cats.push(String(rawCats[i] || '')); } });
   if (!ff && !docs.length) return json({ ok: false, error: 'no_files' }, 400);
   if (docs.length > MAX_FILES) return json({ ok: false, error: 'too_many_files' }, 413);
   let total = ff ? ff.size : 0;
@@ -62,8 +72,9 @@ export async function onRequestPost({ request, env, waitUntil }) {
       if (new TextDecoder().decode(new Uint8Array(buf.slice(0, 5))) !== '%PDF-') return json({ ok: false, error: 'bad_pdf' }, 400);
       await upload(c, tok, folder + '/01 Fact-find/Fact-find ' + who + ' ' + stamp + '.pdf', buf); saved++;
     }
-    for (const f of docs) {
-      await upload(c, tok, folder + '/00 Client Uploads/' + who + ' - ' + (cleanName(f.name) || 'document'), await f.arrayBuffer()); saved++;
+    for (let i = 0; i < docs.length; i++) {
+      const sub = CAT_FOLDER[cats[i]] || '00 Client Uploads';
+      await upload(c, tok, folder + '/' + sub + '/' + safeName(who + ' - ' + docs[i].name), await docs[i].arrayBuffer()); saved++;
     }
     if (typeof waitUntil === 'function') waitUntil(notify(env, who, client, !!ff, docs.length)); else await notify(env, who, client, !!ff, docs.length);
     return json({ ok: true, saved });
