@@ -117,7 +117,7 @@ a.back{color:var(--brand);font-size:14px}
         '<div class="g2"><label>Max LTV (%)<input type="number" step="1" inputmode="numeric" data-f="ltv" value="'+esc(p.ltv)+'" placeholder="e.g. 75"></label>'+
         '<label>Accepted<select data-f="who">'+opts(WHO,p.who)+'</select></label></div>'+
         '<div class="g2"><label>Minimum loan (£)<input type="text" inputmode="numeric" data-f="minloan" value="'+esc(p.minloan)+'" placeholder="e.g. 100,000"></label>'+
-        '<label>Arrangement fee<input type="text" data-f="fee" value="'+esc(p.fee)+'" placeholder="e.g. £999 or 1%"></label></div>'+
+        '<label>Lender\'s fee<input type="text" data-f="fee" value="'+esc(p.fee)+'" placeholder="e.g. £999 or 1%"></label></div>'+
         '<label style="margin-bottom:0">Notes <small>(shown to the client)</small><textarea data-f="notes" placeholder="e.g. Early repayment charges 5,4,3,2,1%. Free valuation.">'+esc(p.notes)+'</textarea></label></div>';
     }).join('');
   }
@@ -176,7 +176,7 @@ a.back{color:var(--brand);font-size:14px}
         var code=codes[key(p.lender)];
         return {heading:'Option '+(i+1)+(code?': Lender '+code:'')+(adviser&&p.lender?' ('+p.lender.trim()+')':''),rows:[
           ['Interest rate',rateTxt(p),1],['Rate type',termTxt(p)],['Maximum loan to value',num(p.ltv)!==null?'Up to '+num(p.ltv)+'%':''],
-          ['Accepts',whoTxt(p)],['Minimum loan',minTxt(p)],['Arrangement fee',feeTxt(p)]],note:String(p.notes||'').trim()};
+          ['Accepts',whoTxt(p)],['Minimum loan',minTxt(p)],['Lender\'s fee',feeTxt(p)]],note:String(p.notes||'').trim()};
       }),
       contactTitle:'Next step: talk it through with your adviser',
       contactText:adviser?'Internal adviser copy.':'Lender names are confirmed when your adviser makes a recommendation.',
