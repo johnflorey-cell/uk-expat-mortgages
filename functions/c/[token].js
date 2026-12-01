@@ -12,6 +12,7 @@ export async function onRequestGet({ params, env, request }) {
     to.searchParams.set('ref', d.first);
     to.searchParams.set('c', d.folder);
     to.searchParams.set('s', sig);
+    if (new URL(request.url).searchParams.get('d') === '1') to.searchParams.set('d', '1');
   }
   return Response.redirect(to.toString(), 302);
 }

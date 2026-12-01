@@ -45,7 +45,9 @@ export async function onRequestPost({ request, env, waitUntil }) {
   const client = cleanName(form.get('c'));
   if (!client || /\.\./.test(client)) return json({ ok: false, error: 'bad_client' }, 400);
   if (!(await verify(env, client, String(form.get('s') || '')))) return json({ ok: false, error: 'bad_link' }, 403);
-  const who = cleanName(form.get('who')) || 'Client';
+  // Name for file names: from the form, else from the folder "<SURNAME> <First> - <Mon YYYY>"
+  const fm = /^(\S+) (.+?) - [A-Za-z]{3} \d{4}$/.exec(client);
+  const who = cleanName(form.get('who')) || (fm ? fm[2] + ' ' + fm[1].charAt(0) + fm[1].slice(1).toLowerCase() : 'Client');
 
   const ff = form.get('factfind');
   const rawDocs = form.getAll('docs'), rawCats = form.getAll('cat');

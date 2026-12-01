@@ -43,7 +43,7 @@ small{color:var(--soft)}
 <div class="wrap">
   <div class="logo">UK Expat <span>Mortgages</span></div>
   <h1>New client</h1>
-  <p class="sub">Creates the client's Dropbox folder and their own fact-find link.</p>
+  <p class="sub">Creates the client's Dropbox folder and their own fact-find link. For a client who has already done the fact-find, use "Send document checklist" to send a link to their documents list only.</p>
 
   <div class="card" id="formCard">
     <label>Client first name<input type="text" id="first" autocomplete="off" autocapitalize="words" placeholder="e.g. Ahmed"></label>
@@ -51,6 +51,8 @@ small{color:var(--soft)}
     <label>Your adviser password<input type="password" id="pw" autocomplete="current-password"></label>
     <label class="rem"><input type="checkbox" id="remember"> Remember the password on this device</label>
     <button class="btn gold" id="go">Create client link</button>
+    <button class="btn ghost" id="goDocs">Send document checklist</button>
+    <small style="display:block;margin-top:6px">For an existing client: links to their folder from any month. It never makes a new folder.</small>
     <p class="msg hidden" id="msg"></p>
   </div>
 
@@ -80,38 +82,51 @@ small{color:var(--soft)}
       'You do not need everything at once. Send what you have, then open the same link again later to add the rest.\n\n'+
       'Kind regards,\nJohn Florey\nSpecialist UK Expat Mortgage Adviser\nUK Expat Mortgages\njohn.florey@opesfp.com\nwww.uk-expat-mortgage.co.uk';
   }
+  function docsMessage(first,link){
+    return 'Hello '+first+',\n\n'+
+      'Thank you for completing your fact-find. To move your UK mortgage forward, please add your documents using this link:\n\n'+
+      link+'\n\n'+
+      'It opens a checklist of the documents I need. Tick each one off and tap "Add photo or file" to attach it. Clear photos taken on your phone are fine.\n\n'+
+      'You do not need everything at once. Send what you have, then open the same link again later to add the rest. Your documents come privately and securely to me.\n\n'+
+      'Kind regards,\nJohn Florey\nSpecialist UK Expat Mortgage Adviser\nUK Expat Mortgages\njohn.florey@opesfp.com\nwww.uk-expat-mortgage.co.uk';
+  }
+  var DOCSUBJ=false;
   function refreshSend(){
     var t=$('text').value;
     $('wa').href='https://wa.me/?text='+encodeURIComponent(t);
-    $('mail').href='mailto:?subject='+encodeURIComponent('Your UK mortgage fact-find')+'&body='+encodeURIComponent(t);
+    $('mail').href='mailto:?subject='+encodeURIComponent(DOCSUBJ?'Your UK mortgage document checklist':'Your UK mortgage fact-find')+'&body='+encodeURIComponent(t);
   }
   function copy(t,btn){
     var done=function(){var o=btn.textContent;btn.textContent='Copied';setTimeout(function(){btn.textContent=o;},1500);};
     if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,function(){});
   }
-  $('go').onclick=function(){
-    var first=$('first').value.trim(),last=$('last').value.trim(),pw=$('pw').value;
+  function create(btn,docs){
+    var first=$('first').value.trim(),last=$('last').value.trim(),pw=$('pw').value,label=btn.textContent;
     if(!first||!last){say('Please enter the client first name and surname.');return;}
     if(!pw){say('Please enter your adviser password.');return;}
-    var btn=this;btn.disabled=true;btn.textContent='Creating...';$('msg').className='msg hidden';
-    fetch('/api/new-client',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({first:first,last:last,password:pw})})
+    btn.disabled=true;btn.textContent=docs?'Finding folder...':'Creating...';$('msg').className='msg hidden';
+    fetch('/api/new-client',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({first:first,last:last,password:pw,mode:docs?'docs':''})})
     .then(function(r){return r.json().catch(function(){return {ok:false};});})
     .then(function(j){
       if(!j.ok){
         say(j.error==='wrong_password'?'That password is not right.':
+            j.error==='no_folder'?'No folder found for '+first+' '+last+'. Check the spelling, or use "Create client link" for a new client.':
             j.error==='no_password_set'?'The adviser password has not been set up in Cloudflare yet.':
             'Something went wrong creating the folder. Please try again.');
         return;
       }
       try{if($('remember').checked)localStorage.setItem(KEY,pw);else localStorage.removeItem(KEY);}catch(e){}
-      $('okTxt').textContent=(j.created?'Folder created: ':'Folder already existed, link ready: ')+j.folder;
+      DOCSUBJ=!!j.docs;
+      $('okTxt').textContent=j.docs?'Document checklist link for existing folder: '+j.folder:(j.created?'Folder created: ':'Folder already existed, link ready: ')+j.folder;
       $('link').textContent=j.link;
-      $('text').value=message(j.first,j.link);refreshSend();
+      $('text').value=(j.docs?docsMessage:message)(j.first,j.link);refreshSend();
       $('formCard').classList.add('hidden');$('outCard').classList.remove('hidden');window.scrollTo(0,0);
     })
     .catch(function(){say('Could not connect. Please check your internet and try again.');})
-    .then(function(){btn.disabled=false;btn.textContent='Create client link';});
-  };
+    .then(function(){btn.disabled=false;btn.textContent=label;});
+  }
+  $('go').onclick=function(){create(this,false);};
+  $('goDocs').onclick=function(){create(this,true);};
   $('text').oninput=refreshSend;
   $('copyLink').onclick=function(){copy($('link').textContent,this);};
   $('copyText').onclick=function(){copy($('text').value,this);};
