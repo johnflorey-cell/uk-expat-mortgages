@@ -388,6 +388,7 @@ document.getElementById('yr').textContent=new Date().getFullYear();
         ret=any(function(e){return e==='Retired';}),nonUK=ps.some(function(p){return V(p+'uk')==='Neither';});
     var g=V('goal'),re=/remortgage/i.test(g),btl=/buy-to-let/i.test(g),co=V('owner')==='Limited company (SPV)',src=V('deposit_src'),
         others=V('others'),own=others&&others!=='None';
+    var tenure=V('tenure'),ptype=V('ptype');
     var U=DOCS&&!V('a_emp')&&!V('goal');
     if(U){emp=true;self=true;}
     var L=[
@@ -410,7 +411,11 @@ document.getElementById('yr').textContent=new Date().getFullYear();
       !re&&src==='Sale of a property'?{id:'sale',c:'dep',t:'Property sale completion statement',d:''}:null,
       {id:'credit',c:'dep',t:'Latest statement for each loan, car finance and credit card',d:'Showing the monthly payment and balance.',o:1},
       re||U?{id:'mortstmt',c:'prop',t:'Latest mortgage statement',d:U?'If you are remortgaging. Showing the lender, balance and monthly payment.':'Showing the lender, balance and monthly payment.',o:U?1:0}:null,
-      re?null:{id:'mos',c:'prop',t:'Memorandum of sale or property details',d:'Once you have had an offer accepted.',o:1},
+      {id:'particulars',c:'prop',t:re?'Property details':'Property sales particulars',d:re?'Address, property type, number of bedrooms, freehold or leasehold, and your estimate of its value. Needed for your Agreement in Principle.':'The estate agent\'s listing or brochure (a screenshot or PDF is fine) showing the address, price, property type, number of bedrooms and floor plan. Needed for your Agreement in Principle.'},
+      tenure==='Leasehold'||tenure==='Not sure'||(U||!tenure)&&/flat|apartment/i.test(ptype||'flat')?{id:'lease',c:'prop',t:'Lease details',d:'Years left on the lease, ground rent and service charge. Usually in the sales particulars or from the agent.',o:tenure==='Leasehold'?0:1}:null,
+      /new build/i.test(ptype)||U?{id:'newbuild',c:'prop',t:'Developer reservation form and price list',d:'For a new build property.',o:U?1:0}:null,
+      btl||U?{id:'epc',c:'prop',t:'Energy Performance Certificate (EPC)',d:'Usually shown on the listing. A property in England or Wales needs a rating of E or better to be let.',o:U?1:0}:null,
+      re?null:{id:'mos',c:'prop',t:'Memorandum of sale',d:'Once you have had an offer accepted. The estate agent sends this.',o:1},
       btl||U?{id:'rent',c:'prop',t:'Letting agent rental estimate',d:'An email or letter showing the expected monthly rent.',o:1}:null,
       btl&&re?{id:'tenancy',c:'prop',t:'Current tenancy agreement',d:''}:null,
       own?{id:'portfolio',c:'prop',t:'List of the other properties you own',d:'Address, value, mortgage balance, monthly payment and rent for each.'}:null,
