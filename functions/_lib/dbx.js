@@ -83,3 +83,32 @@ export function decodeToken(t) {
   const i = txt.indexOf('|');
   return i < 0 ? null : { first: txt.slice(0, i), folder: txt.slice(i + 1) };
 }
+
+// Client folder names are "<SURNAME> <First> - <Mon YYYY>"
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const tidyName = s => cleanName(s).replace(/[^\p{L}\p{N} '\-.]/gu, '').trim().slice(0, 40);
+export const titleCase = s => s.replace(/(^|[\s'-])(\p{L})/gu, (m, p, ch) => p + ch.toUpperCase());
+
+// Constant-time compare for the adviser password
+export function same(a, b) {
+  a = String(a || ''); b = String(b || '');
+  if (!a || !b || a.length !== b.length) return false;
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+// Finds a client's existing folder "<SURNAME> <First> - <Mon YYYY>" in any month; newest wins. Never creates one.
+export async function findFolder(c, tok, last, first) {
+  const want = (last + ' ' + first + ' - ').toLowerCase(), hits = [];
+  let r = await rpc(c, tok, 'files/list_folder', { path: c.base, recursive: false, limit: 2000 });
+  for (let n = 0; n < 20; n++) {
+    if (!r.ok) throw new Error('list ' + r.status + ' ' + (await r.text()).slice(0, 200));
+    const j = await r.json();
+    for (const e of j.entries || []) if (e['.tag'] === 'folder' && e.name.toLowerCase().startsWith(want)) hits.push(e.name);
+    if (!j.has_more) break;
+    r = await rpc(c, tok, 'files/list_folder/continue', { cursor: j.cursor });
+  }
+  const when = n => { const m = / - ([A-Za-z]{3}) (\d{4})$/.exec(n); return m ? +m[2] * 12 + MONTHS.indexOf(m[1]) : -1; };
+  hits.sort((a, b) => when(b) - when(a));
+  return hits[0] || null;
+}
